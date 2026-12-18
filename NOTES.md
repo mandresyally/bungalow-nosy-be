@@ -290,6 +290,24 @@ En resume :
 Le declencheur est la derniere ligne de defense, le verrou est la premiere. Supprimer la premiere
 parce que la derniere existe, ca revient a enlever les freins sous pretexte qu'il y a un airbag.
 
+## Captures d'ecran
+
+Elles sont dans le dossier `captures/`. La date du jour simulee est restee sur celle de la
+machine au moment des captures, ce qui ne change rien aux montants : l'arrivee est de toute
+facon loin devant, donc on est hors du delai de 7 jours de R12 et au dela du seuil de 14 jours
+de R13.
+
+| Fichier | Ce qu'elle montre |
+|---|---|
+| `1-devis.png` | Le devis du cas A du sujet : Vanille du 4 au 7 fevrier 2027, 3 nuits, sous-total 612 000, aucune remise, taxe 12 000, total 624 000, acompte 184 000 |
+| `2-refus-depart-avant-arrivee.png` | Un refus R1 : arrivee le 07/02/2027 et depart le 04/02/2027, "Le depart doit etre strictement apres l'arrivee" |
+| `3-refus-bungalow-occupe.png` | Un refus R2 : Ylang du 13 au 15 janvier 2027, une nuit en commun avec le sejour de Rakoto |
+| `4-reservation.png` | La reservation enregistree, "Reservation n11 enregistree", avec le devis en dessous |
+| `5-annulation.png` | La liste apres annulation : la ligne n3 est barree, `ANNULEE (penalite 0 Ar, remb. 137 000 Ar)`, elle reste en base |
+
+La cinquieme est la meilleure preuve de la suppression logique : la reservation annulee est
+toujours la, barree, avec sa penalite et son remboursement a cote.
+
 ## Bogue le plus instructif
 
 **Symptome.** Au niveau 2, le cas G du sujet sortait un acompte de 2 339 000 Ar au lieu de
