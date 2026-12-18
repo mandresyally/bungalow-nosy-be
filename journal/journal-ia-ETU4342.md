@@ -24,7 +24,10 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 3 | 10h41 | Claude Code (Anthropic), modele Opus 5 | Comment coder les bornes de saison de R5, surtout celle qui passe le 31 decembre | Modifiee | La premiere version comparait des dates completes, je l'ai passee en comparaison de "MM-JJ" avec deux tests separes pour la fin d'annee | J'ai teste les 14 bornes du tableau R5 une par une avant d'aller plus loin | `1ea27d5` |
 | 4 | 12h02 | Claude Code (Anthropic), modele Opus 5 | Les formules d'arrondi en entier pour la remise, la taxe et l'acompte | Modifiee | On m'a d'abord propose un arrondi au plus proche pour l'acompte, or R12 dit au millier **superieur**. J'ai remplace par `intdiv(x + d - 1, d)` | Les 7 acomptes du sujet, dont le cas E qui tombe pile sur 405 000 et ne doit pas monter a 406 000 | `2c9bc3c` |
 | 5 | 12h32 | Claude Code (Anthropic), modele Opus 5 | M'aider a formuler la reponse a la question 3, non cumulable contre non applicable | Modifiee | J'ai rajoute moi meme le contre exemple du sejour de 7 nuits avec 15 % de fidelite, c'est ce qui m'a fait comprendre la difference | Relu en comparant avec les cas C et E du sujet | `0df5438` |
-| 6 | | | | | | | |
+| 6 | 15h00 | Claude Code (Anthropic), modele Opus 5 | Ecrire les classes du niveau 3 : les paliers de penalite, la transaction `BEGIN IMMEDIATE`, l'annulation logique | Gardee | Aucune modification de ma part sur le code livre | Verifie par les jeux d'essai du 5 : les 7 cas d'annulation, puis les 34 essais du niveau 3 passent | `aaf0796`, `a47d2e8`, `356f17f` |
+| 7 | 15h05 | Claude Code (Anthropic), modele Opus 5 | Ecrire le script de preuve de concurrence demande au 5 | Gardee | Aucune modification de ma part | Execution du script : 2 reservations sans verrou, 1 seule avec `BEGIN IMMEDIATE` | `abd0e2a` |
+| 8 | 15h07 | Claude Code (Anthropic), modele Opus 5 | Rediger la table de decision de l'annulation et les reponses aux questions 5, 6 et 7 | Gardee | Aucune modification de ma part | Table de decision recoupee palier par palier avec le tableau du 2.3 | `4943306`, `12c9128` |
+| 9 | | | | | | | |
 
 ## Bilan personnel (trois à cinq lignes)
 

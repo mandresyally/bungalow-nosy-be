@@ -28,7 +28,14 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 8 | 18/12 12h07 | 2 | Taxe de sejour, acompte et montage du devis (R11, R12) | `2c9bc3c` | Les 7 acomptes du sujet et les 5 taxes, testes a part avant de brancher la route | L'acompte s'arrondit au millier **superieur**, pas au plus proche. J'avais mis `+ 500`, c'etait faux |
 | 9 | 18/12 12h25 | 2 | Calcul du devis dans la route `POST /devis` | `ed511f8` | Les 9 cas A a H du sujet, les 3 cas de sejour minimal, et les 16 essais du niveau 1 en non-regression | La vue attend un entier pour afficher des ariary, donc le nombre de nuits doit partir en chaine sinon il s'affiche "3 Ar" |
 | 10 | 18/12 12h35 | 2 | Notes : cas limites du niveau 2 et reponses aux questions 3 et 4 | `0df5438` | Relu en comparant avec les cas C, E et F du sujet | Le contre exemple des 7 nuits avec 15 % de fidelite m'a fait comprendre la question 3 |
-| 11 | | | | | | |
+| 11 | 18/12 15h06 | 3 | Calcul de la penalite d'annulation, avec les seuils doubles en haute saison (R13, R14) | `aaf0796` | Les 7 cas du 5 : 14 j = 0 %, 7 j = 30 %, 5 j = 70 % hors haute saison ; 28 j = 0 %, 13 j et 4 j = 70 %, 3 j = 100 % en haute saison | Les seuils 14 / 7 / 2 multiplies par 1 ou par 2, ca evite d'ecrire deux fois la grille |
+| 12 | 18/12 15h06 | 3 | Enregistrement de la reservation, verification et insertion dans la meme transaction (R15) | `a47d2e8` | Reserver deux fois le meme sejour : le second est refuse | `BEGIN IMMEDIATE` ecrit a la main, parce que `PDO::beginTransaction()` envoie un `BEGIN` differe qui ne verrouille qu'au premier INSERT |
+| 13 | 18/12 15h06 | 3 | Annulation logique : statut `ANNULEE`, penalite, remboursement, date | `356f17f` | Deja annulee : refus. A la date de depart : refus. Apres le depart : refus. Resa inconnue : refus | Le test est `jour >= depart` avec un `>=`, le 2.4 dit "egale ou posterieure" |
+| 14 | 18/12 15h06 | 3 | Routes `POST /reserver` et `POST /annuler/@id` | `8321d93` | Les 34 essais du niveau 3 passent, dont la recreation du meme sejour apres annulation | Les deux routes restent courtes, toute la logique est dans `Reservation` |
+| 15 | 18/12 15h06 | 3 | Script `concurrence.php`, preuve de la double reservation | `abd0e2a` | Sans verrou : 2 reservations confirmees sur le meme bungalow. Avec `BEGIN IMMEDIATE` : 1 seule | Il faut `PRAGMA busy_timeout = 0` sinon la seconde connexion attend au lieu de refuser, et on ne voit rien |
+| 16 | 18/12 15h07 | 3 | Notes : table de decision de l'annulation, reponses aux questions 5, 6 et 7 | `4943306` | Table de decision verifiee palier par palier contre le tableau du 2.3 | Les lignes ou les deux colonnes different sont celles qui servent de cas de test |
+| 17 | 18/12 15h07 | 3 | Notes : cas limites du niveau 3 | `12c9128` | - | 14 cas limites au total, le sujet en demande 5 |
+| 18 | | | | | | |
 
 ## Relectures croisées
 
@@ -38,7 +45,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 |---|---|---|---|
 | 1 | `9dbd5c8`, `528eab4` | Je travaille seul, donc la relecture croisee est remplacee par une relecture differee. La condition de chevauchement etait la seule ligne vraiment risquee, je l'ai reverifie a la main sur les 4 cas du tableau | Rien a corriger sur la logique |
 | 2 | `8819fe8`, `2c9bc3c` | Relecture differee : j'ai verifie qu'aucun arrondi ne passe par un flottant, et que la taxe ne rentre jamais dans le net | Rien a corriger, les constantes nommees aident a relire |
-| 3 | | | |
+| 3 | `a47d2e8`, `356f17f` | Relecture differee : j'ai verifie que les deux methodes ferment la transaction sur **tous** les chemins de sortie, y compris le refus et l'exception | Rien a corriger, le `try`/`catch` avec `ROLLBACK` couvre les trois sorties |
 
 ## Étiquettes de fin de niveau posées par moi
 
@@ -46,4 +53,4 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 |---|---|---|
 | 1 | `niveau-1` | `c9a0472` |
 | 2 | `niveau-2` | `0df5438` |
-| 3 | `niveau-3` | |
+| 3 | `niveau-3` | `12c9128` |
