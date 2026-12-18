@@ -21,6 +21,10 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
 | 1 | 09h50 | Claude Code (Anthropic), modele Opus 5 | La condition de chevauchement de deux periodes, et comment la mettre en SQL (R2) | Gardee apres verification | J'ai refait le tableau des 4 cas a la main avant d'accepter la condition `arrivee1 < depart2 ET arrivee2 < depart1` | Les 4 cas du tableau du 3, puis les 7 essais de disponibilite | `9dbd5c8` |
 | 2 | 10h08 | Claude Code (Anthropic), modele Opus 5 | L'ordre dans lequel afficher les refus dans la route `POST /devis` | Modifiee | J'ai regroupe les refus de date (format, ordre des dates, arrivee passee) en un seul bloc qui s'affiche tout seul, d'apres le 2.4 | Un petit script `curl` sur les 16 essais du 3 : 16 sur 16 | `528eab4` |
+| 3 | 10h41 | Claude Code (Anthropic), modele Opus 5 | Comment coder les bornes de saison de R5, surtout celle qui passe le 31 decembre | Modifiee | La premiere version comparait des dates completes, je l'ai passee en comparaison de "MM-JJ" avec deux tests separes pour la fin d'annee | J'ai teste les 14 bornes du tableau R5 une par une avant d'aller plus loin | `1ea27d5` |
+| 4 | 12h02 | Claude Code (Anthropic), modele Opus 5 | Les formules d'arrondi en entier pour la remise, la taxe et l'acompte | Modifiee | On m'a d'abord propose un arrondi au plus proche pour l'acompte, or R12 dit au millier **superieur**. J'ai remplace par `intdiv(x + d - 1, d)` | Les 7 acomptes du sujet, dont le cas E qui tombe pile sur 405 000 et ne doit pas monter a 406 000 | `2c9bc3c` |
+| 5 | 12h32 | Claude Code (Anthropic), modele Opus 5 | M'aider a formuler la reponse a la question 3, non cumulable contre non applicable | Modifiee | J'ai rajoute moi meme le contre exemple du sejour de 7 nuits avec 15 % de fidelite, c'est ce qui m'a fait comprendre la difference | Relu en comparant avec les cas C et E du sujet | `0df5438` |
+| 6 | | | | | | | |
 
 ## Bilan personnel (trois à cinq lignes)
 
