@@ -69,6 +69,76 @@ final class Reservation
         }
     }
 
+    /**
+     * Annulation logique : la ligne reste en base, son statut passe a ANNULEE et on y ecrit
+     * la penalite, le remboursement et la date d'annulation. Une reservation annulee ne
+     * bloque plus le bungalow, parce que Disponibilite ne compte que les CONFIRMEE.
+     *
+     * @return array{refus: ?string, annulation: ?Annulation, reservation: ?array}
+     */
+    public static function annuler(PDO $db, int $id, string $jour): array
+    {
+        $db->exec('BEGIN IMMEDIATE');
+        try {
+            $req = $db->prepare('SELECT * FROM reservation WHERE id = :id');
+            $req->execute(['id' => $id]);
+            $r = $req->fetch();
+
+            $refus = self::refusDAnnulation($r, $jour);
+            if ($refus !== null) {
+                $db->exec('ROLLBACK');
+
+                return ['refus' => $refus, 'annulation' => null, 'reservation' => null];
+            }
+
+            $annulation = Annulation::calculer(
+                (int) $r['net'],
+                (int) $r['verse'],
+                (string) $r['arrivee'],
+                $jour,
+            );
+
+            $maj = $db->prepare(
+                'UPDATE reservation
+                    SET statut = \'ANNULEE\',
+                        penalite = :penalite,
+                        remboursement = :remboursement,
+                        annulee_le = :jour
+                  WHERE id = :id
+                    AND statut = \'CONFIRMEE\''
+            );
+            $maj->execute([
+                'penalite' => $annulation->penalite,
+                'remboursement' => $annulation->remboursement,
+                'jour' => $jour,
+                'id' => $id,
+            ]);
+
+            $db->exec('COMMIT');
+
+            return ['refus' => null, 'annulation' => $annulation, 'reservation' => $r];
+        } catch (Throwable $e) {
+            self::annulerLaTransaction($db);
+            throw $e;
+        }
+    }
+
+    /** Les trois refus d'annulation prevus au 2.4 du sujet. */
+    private static function refusDAnnulation(array|false $r, string $jour): ?string
+    {
+        if ($r === false) {
+            return 'Reservation inconnue.';
+        }
+        if ($r['statut'] === 'ANNULEE') {
+            return 'Cette reservation est deja annulee.';
+        }
+        if ($jour >= $r['depart']) {
+            return 'Sejour termine : on ne peut plus annuler a la date de depart ni apres (depart le '
+                . $r['depart'] . ').';
+        }
+        return null;
+    }
+
     /** Un ROLLBACK qui ne masque pas l'erreur d'origine s'il n'y a plus de transaction ouverte. */
     private static function annulerLaTransaction(PDO $db): void
     {
