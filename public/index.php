@@ -7,6 +7,7 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\Demande;
 use Bungalows\Etude;
+use Bungalows\Recherche;
 use Bungalows\Reservation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -17,12 +18,15 @@ Flight::set('flight.views.path', __DIR__ . '/../app/views');
  *   resultat  : ['erreurs' => [textes], 'lignes' => [[libellé, valeur], ...],
  *                'detail' => [[nuit, prix], ...], 'reservable' => true|false]
  *   message   : ['type' => 'ok' | 'erreur', 'texte' => '...']
+ *   recherche : ['nuits' => n, 'depuis' => date, 'resultats' => [[nom, date|null], ...]]  (bonus A)
  */
 function page(array $extra = []): void
 {
     $db = Base::ouvrir();
+    $bungalows = $db->query('SELECT * FROM bungalow ORDER BY id')->fetchAll();
     Flight::render('accueil', $extra + [
-        'bungalows' => $db->query('SELECT * FROM bungalow ORDER BY id')->fetchAll(),
+        'bungalows' => $bungalows,
+        'recherche' => prochainesArrivees($db, $bungalows),
         'reservations' => $db->query('SELECT r.*, b.nom AS bungalow FROM reservation r JOIN bungalow b ON b.id = r.id_bungalow ORDER BY r.arrivee, r.id')->fetchAll(),
         'jour' => jourDuFormulaire(),
         'saisie' => [],
@@ -44,6 +48,27 @@ function demande(): array
         'adultes' => (int) $d->adultes,
         'enfants' => (int) $d->enfants,
     ];
+}
+
+/**
+ * Bonus A - pour chaque bungalow, la premiere arrivee libre pour le nombre de nuits demande,
+ * cherchee a partir de la date du jour. Le nombre de nuits se regle dans la page.
+ */
+function prochainesArrivees(PDO $db, array $bungalows): array
+{
+    $nuits = (int) (Flight::request()->query->nuits_libres ?: Flight::request()->data->nuits_libres ?: 3);
+    $nuits = max(1, min($nuits, 30));
+    $depuis = jourDuFormulaire();
+
+    $resultats = [];
+    foreach ($bungalows as $b) {
+        $resultats[] = [
+            $b['nom'],
+            Recherche::prochaineArrivee($db, (int) $b['id'], $nuits, $depuis),
+        ];
+    }
+
+    return ['nuits' => $nuits, 'depuis' => $depuis, 'resultats' => $resultats];
 }
 
 /** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */

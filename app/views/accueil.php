@@ -95,6 +95,28 @@ $s = $saisie;
 <?php endif; ?>
 
 <section>
+  <h2>Prochaine arrivee libre</h2>
+  <form method="get" action="/" class="grille">
+    <label>Nombre de nuits cherchees
+      <input type="number" name="nuits_libres" min="1" max="30" value="<?= $e($recherche['nuits']) ?>">
+    </label>
+    <label>Recherche a partir du
+      <input type="date" name="jour" value="<?= $e($recherche['depuis']) ?>">
+    </label>
+    <label>&nbsp;<button type="submit">Chercher</button></label>
+  </form>
+  <table style="margin-top:12px">
+    <tr><th>Bungalow</th><th><?= $e($recherche['nuits']) ?> nuits de suite libres a partir du</th></tr>
+    <?php foreach ($recherche['resultats'] as [$nom, $date]): ?>
+      <tr>
+        <td><?= $e($nom) ?></td>
+        <td><?= $date === null ? 'aucune dans l\'annee qui vient' : $e($date) ?></td>
+      </tr>
+    <?php endforeach; ?>
+  </table>
+</section>
+
+<section>
   <h2>Réservations</h2>
   <table>
     <tr><th>N°</th><th>Bungalow</th><th>Client</th><th>Séjour</th><th class="n">Net</th><th class="n">Versé</th><th>Statut</th><th></th></tr>
