@@ -55,18 +55,26 @@ function jourDuFormulaire(): string
 Flight::route('GET /', fn () => page());
 
 /**
- * POST /devis - controle la demande (R1, R3, R4) et la dispo (R2).
- * Niveau 2 : le calcul du devis viendra se greffer ici.
+ * POST /devis - controle la demande (R1 a R4, R7, R2) puis calcule le devis (R5 a R12).
+ * Toutes les regles sont dans src/, ici on ne fait que lire le formulaire et passer a la vue.
  */
 Flight::route('POST /devis', function () {
     $saisie = demande();
     $jour = jourDuFormulaire();
-    $refus = Etude::refus(Base::ouvrir(), Demande::depuisFormulaire($saisie), $jour);
+    $etude = Etude::etudier(Base::ouvrir(), Demande::depuisFormulaire($saisie), $jour);
+    $devis = $etude['devis'];
 
     page([
         'saisie' => $saisie,
-        'resultat' => $refus === [] ? null : ['erreurs' => $refus],
-        'message' => $refus === [] ? ['type' => 'ok', 'texte' => 'Demande acceptable.'] : null,
+        'resultat' => [
+            'erreurs' => $etude['refus'],
+            'lignes' => $devis === null ? [] : $devis->lignes(),
+            'detail' => $devis === null ? [] : $devis->detail,
+            'reservable' => $devis !== null,
+        ],
+        'message' => $devis === null
+            ? null
+            : ['type' => 'ok', 'texte' => 'Demande acceptable, voici le devis.'],
     ]);
 });
 
