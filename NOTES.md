@@ -45,6 +45,10 @@ Toutes les regles de gestion sont dans `src/`, espace de nom `Bungalows`.
 | 8 | R9 vs R10 | Un client fidele qui part en haute saison (cas E) et un client fidele avec un long sejour (cas C) | Deux mecanismes differents : en haute saison la fidelite **n'existe pas**, ailleurs elle existe mais se fait battre par la plus forte | Cas E : remise "aucune". Cas C : "longue duree 10 %" alors que faly a droit a 8 % |
 | 9 | R11 | Un sejour de 14 nuits (cas F) | La taxe plafonne a 7 nuits, donc 7 x 2 x 2000 = 28 000, la meme chose que pour 7 nuits (cas B) | Cas B et cas F donnent tous les deux 28 000 Ar de taxe |
 | 10 | R12 | Un acompte qui tombe pile sur un millier (cas E : 30 % de 1 350 000 = 405 000) | L'arrondi au millier superieur ne doit pas rajouter 1 000 quand c'est deja pile. La formule `intdiv(x + d - 1, d)` gere ca toute seule | Cas E : 405 000 et pas 406 000 |
+| 11 | R13 | Une annulation a la date de depart, ou apres (sejour deja fini) | Refus. Le test est `jour >= depart`, avec un `>=` et pas un `>`, parce que le 2.4 dit "egale ou posterieure au depart" | Annulation de la resa n3 (depart le 14/01) le 14/01 : refus. Le 20/01 : refus. Le 13/01 : acceptee |
+| 12 | R13 | Une annulation apres que la date d'arrivee est deja passee | `ecartJours` renvoie un nombre **negatif**, qui ne doit pas repasser sous un seuil par accident. La boucle teste `>= seuil`, donc un negatif tombe forcement dans le 100 % | Teste avec une annulation posterieure a l'arrivee mais anterieure au depart : 100 % |
+| 13 | R2 / 2.4 | Recreer exactement le meme sejour juste apres l'avoir annule | Accepte. `Disponibilite` ne compte que les lignes `CONFIRMEE`, donc la ligne `ANNULEE` ne bloque plus rien | Annulation de Rakoto 10 -> 14 jan, puis recreation du meme sejour : acceptee |
+| 14 | R15 | Deux clients qui demandent le meme bungalow en meme temps | La verification et l'insertion sont dans la meme transaction ouverte par `BEGIN IMMEDIATE`, pas par `PDO::beginTransaction()` qui envoie un `BEGIN` differe | `concurrence.php` : 2 reservations sans verrou, 1 seule avec |
 
 ## Table de decision de l'annulation
 
