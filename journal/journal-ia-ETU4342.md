@@ -19,9 +19,8 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | N° | Heure | Outil et modèle | Demande (résumé en une phrase) | Réponse : gardée, modifiée ou rejetée | Vos modifications | Vérification faite (jeu d'essai, relecture) | Hash du commit |
 |---|---|---|---|---|---|---|---|
 | 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
-| 1 | | | | | | | |
-| 2 | | | | | | | |
-| 3 | | | | | | | |
+| 1 | 09h50 | Claude Code (Anthropic), modele Opus 5 | La condition de chevauchement de deux periodes, et comment la mettre en SQL (R2) | Gardee apres verification | J'ai refait le tableau des 4 cas a la main avant d'accepter la condition `arrivee1 < depart2 ET arrivee2 < depart1` | Les 4 cas du tableau du 3, puis les 7 essais de disponibilite | `9dbd5c8` |
+| 2 | 10h08 | Claude Code (Anthropic), modele Opus 5 | L'ordre dans lequel afficher les refus dans la route `POST /devis` | Modifiee | J'ai regroupe les refus de date (format, ordre des dates, arrivee passee) en un seul bloc qui s'affiche tout seul, d'apres le 2.4 | Un petit script `curl` sur les 16 essais du 3 : 16 sur 16 | `528eab4` |
 
 ## Bilan personnel (trois à cinq lignes)
 
