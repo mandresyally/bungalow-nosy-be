@@ -7,6 +7,7 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\Demande;
 use Bungalows\Etude;
+use Bungalows\Reservation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -78,8 +79,54 @@ Flight::route('POST /devis', function () {
     ]);
 });
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
+/**
+ * POST /reserver - refait tous les controles et tout le calcul, puis enregistre.
+ * La verification de dispo et l'insertion sont dans la meme transaction (R15).
+ */
+Flight::route('POST /reserver', function () {
+    $saisie = demande();
+    $jour = jourDuFormulaire();
+    $db = Base::ouvrir();
+    $etude = Etude::etudier($db, Demande::depuisFormulaire($saisie), $jour);
+    $devis = $etude['devis'];
+
+    if ($devis === null) {
+        page(['saisie' => $saisie, 'resultat' => ['erreurs' => $etude['refus']]]);
+
+        return;
+    }
+
+    $fait = Reservation::enregistrer($db, Demande::depuisFormulaire($saisie), $devis, $jour);
+    if ($fait['refus'] !== null) {
+        page(['saisie' => $saisie, 'resultat' => ['erreurs' => [$fait['refus']]]]);
+
+        return;
+    }
+
+    page([
+        'message' => ['type' => 'ok', 'texte' => 'Reservation n' . $fait['id'] . ' enregistree.'],
+        'resultat' => ['lignes' => $devis->lignes(), 'detail' => $devis->detail],
+    ]);
+});
+
+/**
+ * POST /annuler/@id - annulation logique, avec la penalite (R13, R14).
+ * La date du jour du formulaire sert de date d'annulation.
+ */
+Flight::route('POST /annuler/@id', function (string $id) {
+    $jour = jourDuFormulaire();
+    $fait = Reservation::annuler(Base::ouvrir(), (int) $id, $jour);
+
+    if ($fait['refus'] !== null) {
+        page(['message' => ['type' => 'erreur', 'texte' => $fait['refus']]]);
+
+        return;
+    }
+
+    page([
+        'message' => ['type' => 'ok', 'texte' => 'Reservation n' . (int) $id . ' annulee le ' . $jour . '.'],
+        'resultat' => ['lignes' => $fait['annulation']->lignes()],
+    ]);
+});
 
 Flight::start();
