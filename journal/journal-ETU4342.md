@@ -35,7 +35,11 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 15 | 18/12 15h06 | 3 | Script `concurrence.php`, preuve de la double reservation | `abd0e2a` | Sans verrou : 2 reservations confirmees sur le meme bungalow. Avec `BEGIN IMMEDIATE` : 1 seule | Il faut `PRAGMA busy_timeout = 0` sinon la seconde connexion attend au lieu de refuser, et on ne voit rien |
 | 16 | 18/12 15h07 | 3 | Notes : table de decision de l'annulation, reponses aux questions 5, 6 et 7 | `4943306` | Table de decision verifiee palier par palier contre le tableau du 2.3 | Les lignes ou les deux colonnes different sont celles qui servent de cas de test |
 | 17 | 18/12 15h07 | 3 | Notes : cas limites du niveau 3 | `12c9128` | - | 14 cas limites au total, le sujet en demande 5 |
-| 18 | | | | | | |
+| 18 | 18/12 15h40 | bonus | Bonus A : recherche de la prochaine arrivee libre | `e7aee2e` | 9 essais, chacun recoupe avec `Disponibilite` : Ylang 3 nuits des le 11/01 -> 16/01, Vanille 5 nuits des le 25/02 -> 08/03, 400 nuits -> aucune | Je voulais boucler jour par jour, ca faisait 366 requetes par bungalow. Je prends les periodes qui bloquent en une requete et je les parcours une fois |
+| 19 | 18/12 15h45 | bonus | Bonus A : affichage dans la page, avec le nombre de nuits reglable | `34b2063` | Page testee avec 3 nuits au 18/12/2026 et 10 nuits au 20/02/2027 | J'avais mis un `use PDO;` dans un fichier sans espace de nom, PHP rale. Enleve |
+| 20 | 18/12 15h50 | bonus | Bonus B : declencheur SQL `reservation_sans_chevauchement` | `e913873` | Trois INSERT a la main : le chevauchant ressort `CHEVAUCHEMENT (19)`, les deux autres passent, dont l'arrivee le jour du depart | Le declencheur survit au ROLLBACK et bloque aussi un INSERT tape plus tard dans `sqlite3`. Une ligne `ANNULEE` chevauchante passe, c'est voulu |
+| 21 | 18/12 15h55 | bonus | Notes : reponse a la question bonus | `97488c8` | - | En l'ecrivant je me suis apercu que mon declencheur est seulement `BEFORE INSERT` : un `UPDATE` qui desannule une resa passerait au travers. Je le dis dans la reponse |
+| 22 | | | | | | |
 
 ## Relectures croisées
 

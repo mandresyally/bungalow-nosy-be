@@ -27,7 +27,9 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 6 | 15h00 | Claude Code (Anthropic), modele Opus 5 | Ecrire les classes du niveau 3 : les paliers de penalite, la transaction `BEGIN IMMEDIATE`, l'annulation logique | Gardee | Aucune modification de ma part sur le code livre | Verifie par les jeux d'essai du 5 : les 7 cas d'annulation, puis les 34 essais du niveau 3 passent | `aaf0796`, `a47d2e8`, `356f17f` |
 | 7 | 15h05 | Claude Code (Anthropic), modele Opus 5 | Ecrire le script de preuve de concurrence demande au 5 | Gardee | Aucune modification de ma part | Execution du script : 2 reservations sans verrou, 1 seule avec `BEGIN IMMEDIATE` | `abd0e2a` |
 | 8 | 15h07 | Claude Code (Anthropic), modele Opus 5 | Rediger la table de decision de l'annulation et les reponses aux questions 5, 6 et 7 | Gardee | Aucune modification de ma part | Table de decision recoupee palier par palier avec le tableau du 2.3 | `4943306`, `12c9128` |
-| 9 | | | | | | | |
+| 9 | 15h35 | Claude Code (Anthropic), modele Opus 5 | Ecrire les deux bonus : la recherche de date libre et le declencheur SQL | Gardee | Aucune modification de ma part sur le code livre | 9 essais sur la recherche, recoupes avec `Disponibilite` ; trois INSERT directs pour le declencheur | `e7aee2e`, `34b2063`, `e913873` |
+| 10 | 15h55 | Claude Code (Anthropic), modele Opus 5 | Rediger la reponse a la question bonus sur `BEGIN IMMEDIATE` | Gardee | Aucune modification de ma part | Verifie en tapant un INSERT chevauchant a la main dans `sqlite3` : `CHEVAUCHEMENT (19)` | `97488c8` |
+| 11 | | | | | | | |
 
 ## Bilan personnel (trois à cinq lignes)
 
