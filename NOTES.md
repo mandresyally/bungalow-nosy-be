@@ -48,11 +48,35 @@ Toutes les regles de gestion sont dans `src/`, espace de nom `Bungalows`.
 
 ## Table de decision de l'annulation
 
-| Jours avant l'arrivee | Hors haute saison | Haute saison |
-|---|---|---|
-| | | |
+Une ligne par palier, pour les deux saisons. Je l'ai construite en superposant les deux
+colonnes du tableau du 2.3 : les seuils hors haute saison sont 14 / 7 / 2, et R14 les double
+en 28 / 14 / 4 quand la **nuit d'arrivee** est en haute saison. Les lignes ou les deux
+colonnes different sont celles qui m'ont servi de cas de test.
 
-*(a remplir au niveau 3)*
+| Jours avant l'arrivee | Hors haute saison | Haute saison | Les deux colonnes |
+|---|---|---|---|
+| 28 et plus | 0 % | 0 % | pareil |
+| 14 a 27 | 0 % | 30 % | **different** |
+| 7 a 13 | 30 % | 70 % | **different** |
+| 4 a 6 | 70 % | 70 % | pareil |
+| 2 a 3 | 70 % | 100 % | **different** |
+| 0 ou 1 | 100 % | 100 % | pareil |
+| arrivee deja passee (nombre negatif) | 100 % | 100 % | pareil |
+
+En code ca tient en une boucle sur les trois seuils, multiplies par 1 ou par 2 :
+
+```php
+$facteur = $arriveeHauteSaison ? 2 : 1;
+foreach ([14 => 0, 7 => 30, 2 => 70] as $seuil => $pourcentage) {
+    if ($joursAvant >= $seuil * $facteur) {
+        return $pourcentage;
+    }
+}
+return 100;
+```
+
+Les cas de test que j'en ai tires, tous verifies : 14 j hors haute = 0 %, 7 j = 30 %, 5 j = 70 %,
+28 j en haute = 0 %, 13 j en haute = 70 %, 4 j en haute = 70 %, 3 j en haute = 100 %.
 
 ## Reponses aux questions
 
@@ -124,6 +148,109 @@ nuits la taxe ne bouge plus. Deux autres choses a ne pas oublier sur cette taxe 
 exoneres (cas H, 2 adultes + 2 enfants, taxe de 6 x 2 x 2 000 = 24 000 et pas 48 000), et elle n'est
 jamais remisee, elle ne rentre pas dans le net et elle se paie sur place.
 
+**5. Pourquoi une arrivee le 14 juillet 2027 et une arrivee le 15 juillet 2027, annulees toutes les deux 13 jours avant, donnent 30 % et 70 % ?**
+
+Parce que ce n'est pas le nombre de jours qui change, c'est la **grille** qui change sous les pieds
+du client.
+
+Le 15 juillet est le premier jour de la haute saison (R5 : du 15 juillet au 15 septembre). Comme
+R14 regarde **uniquement la nuit d'arrivee**, un sejour qui commence le 14 juillet est juge sur les
+seuils normaux et un sejour qui commence le 15 juillet sur les seuils doubles :
+
+| | Seuils | 13 jours avant tombe dans... | Penalite |
+|---|---|---|---|
+| Arrivee le 14 juillet (moyenne) | 14 / 7 / 2 | la tranche "7 a 13" | **30 %** |
+| Arrivee le 15 juillet (haute) | 28 / 14 / 4 | la tranche "4 a 13" | **70 %** |
+
+Verifie en vrai : `Annulation::calculer(1000000, 0, '2027-07-14', '2027-07-01')` renvoie 30 % et
+`Annulation::calculer(1000000, 0, '2027-07-15', '2027-07-02')` renvoie 70 %.
+
+La raison de gestion est dans le message de Mme Voahangy : en haute saison elle ne revend pas le
+bungalow. Treize jours de preavis, c'est confortable en fevrier et beaucoup trop court au mois
+d'aout. Elle se protege donc plus tot dans le calendrier.
+
+Un detail qui m'a fait tiquer : le reste du sejour ne compte pas. Un sejour du 14 au 20 juillet a
+cinq nuits de haute saison sur six, mais sa nuit d'arrivee est en saison moyenne, donc il garde les
+seuils normaux. C'est volontaire, R14 dit "seule la nuit d'arrivee compte", et ca evite d'avoir a
+decider ce qu'on ferait d'un sejour a cheval.
+
+**6. Pourquoi supprimer la ligne (`DELETE`) serait une erreur pour la gerante ? Deux informations perdues.**
+
+L'annulation est une suppression **logique** : la ligne reste, son `statut` passe a `ANNULEE`. Un
+vrai `DELETE` ferait disparaitre deux choses que la gerante ne peut pas se permettre de perdre.
+
+1. **La trace de l'argent.** Les colonnes `verse`, `penalite` et `remboursement` disent exactement
+   combien le client avait paye en ligne, combien elle a garde et combien elle a rendu. Sans elles,
+   impossible de justifier un remboursement partiel ni de reclamer un reste du. Dans l'essai du
+   5 janvier, le client doit encore 182 200 Ar : si la ligne disparait, cette creance disparait avec.
+
+2. **L'historique des annulations.** La colonne `annulee_le` et le simple fait que la reservation ait
+   existe lui permettent de savoir qui annule, combien de fois et surtout **a quel moment**. Une
+   periode annulee trois jours avant n'est pas la meme chose qu'une periode jamais reservee : dans le
+   premier cas elle a perdu une vente qu'elle croyait acquise. Avec des `DELETE`, son taux
+   d'annulation vaut zero et elle ne peut rien en tirer.
+
+J'ajoute un troisieme effet, technique celui la : les numeros de reservation servent de reference
+sur les documents deja envoyes au client. Supprimer la ligne n3 laisse un trou, et la facture qui
+porte ce numero ne renvoie plus a rien.
+
+Le prix a payer pour ce choix est qu'il faut penser a filtrer partout : `Disponibilite` et
+`Client::sejoursTermines` ajoutent toutes les deux `statut = 'CONFIRMEE'`. C'est justement ce qui
+fait qu'une reservation annulee ne bloque plus le bungalow, et qu'un sejour annule ne compte pas
+dans la fidelite.
+
+**7. La sequence qui produit une double reservation, et en quoi `BEGIN IMMEDIATE` l'empeche.**
+
+Sans transaction, le probleme vient de l'intervalle entre le moment ou on **decide** et le moment
+ou on **ecrit** :
+
+```
+t1   ALICE   SELECT COUNT(*) ... -> 0 conflit, "libre"
+t2   BOB     SELECT COUNT(*) ... -> 0 conflit, "libre"     <- Alice n'a pas encore insere
+t3   ALICE   INSERT -> reservation n11
+t4   BOB     INSERT -> reservation n12                     <- decide a t2, sur une info perimee
+```
+
+A t4, Bob insere en s'appuyant sur une verification faite a t2, qui n'est plus vraie depuis t3.
+Les deux ont raisonne juste, chacun de son cote, et le resultat est faux. Mon `concurrence.php`
+rejoue exactement cette sequence et affiche bien **2 reservations confirmees** sur le meme bungalow
+et les memes nuits.
+
+`BEGIN IMMEDIATE` prend le verrou d'ecriture **des la premiere instruction**, avant meme la lecture,
+et SQLite n'accepte qu'un seul ecrivain a la fois :
+
+```
+t1   ALICE   BEGIN IMMEDIATE  -> verrou pris
+t2   ALICE   SELECT           -> "libre"
+t3   BOB     BEGIN IMMEDIATE  -> REFUSE : "database is locked"   <- il ne peut pas entrer
+t4   ALICE   INSERT ; COMMIT  -> verrou rendu
+t5   BOB     BEGIN IMMEDIATE  -> accepte maintenant
+t6   BOB     SELECT           -> "occupe", il voit la reservation d'Alice
+t7   BOB     ROLLBACK         -> refus, rien n'est ecrit
+```
+
+L'intervalle t2 -> t3 n'existe plus pour Bob : la verification et l'ecriture d'Alice forment un
+bloc que personne ne peut traverser. Resultat du script : **1 seule reservation**.
+
+Le piege, et c'est pour ca que j'ecris `BEGIN IMMEDIATE` a la main au lieu d'utiliser
+`PDO::beginTransaction()` : PDO envoie un `BEGIN` tout court, qui est **differe**. Avec un `BEGIN`
+simple, SQLite ne prend le verrou qu'au premier `INSERT`, donc les deux transactions peuvent tres
+bien faire leur `SELECT` en meme temps et on retombe exactement sur la sequence du debut.
+
 ## Bogue le plus instructif
 
-*(a remplir)*
+**Symptome.** Au niveau 2, le cas G du sujet sortait un acompte de 2 339 000 Ar au lieu de
+2 340 000, et le cas A sortait 183 600 au lieu de 184 000.
+
+**Cause.** J'avais ecrit l'arrondi de l'acompte comme tous les autres arrondis du TP, c'est a dire
+au plus proche avec `intdiv(x + moitie, diviseur)`. Or R12 ne demande pas un arrondi au plus proche
+mais un arrondi **au millier superieur**. Les deux formules donnent le meme resultat une fois sur
+deux, ce qui est le pire des cas : les premiers essais passaient et je croyais la regle bonne.
+
+**Correction.** Remplacement par `intdiv($net * 30 + $diviseur - 1, $diviseur) * 1000`, avec
+`$diviseur = 100 * 1000`. Le `+ d - 1` est l'arrondi par exces en entier, et il a la bonne propriete
+de ne rien ajouter quand la valeur tombe deja pile sur un millier, ce que le cas E verifie :
+30 % de 1 350 000 vaut exactement 405 000 et doit rester a 405 000, pas monter a 406 000.
+
+**Ce que j'en retiens.** Le mot "arrondi" ne suffit pas, il faut lire dans quel sens. Et un jeu
+d'essai qui passe ne prouve rien tant qu'on n'a pas teste une valeur qui tombe pile sur la borne.
