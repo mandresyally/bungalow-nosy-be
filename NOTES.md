@@ -30,6 +30,9 @@ Toutes les regles de gestion sont dans `src/`, espace de nom `Bungalows`.
 | `Catalogue` | Lecture des bungalows, renvoie null quand le numero n'existe pas |
 | `Disponibilite` | R2 : compte les lignes en conflit (reservations CONFIRMEE + fermetures) en une seule requete SQL |
 | `Etude` | Le chef d'orchestre, il enchaine les controles dans l'ordre du 2.4 pour que la route reste courte |
+| `Annulation` | R13 et R14 : les paliers de penalite, avec les seuils doubles quand la nuit d'arrivee est en haute saison |
+| `Reservation` | R15 : enregistrement et annulation logique, chacun dans une transaction ouverte par `BEGIN IMMEDIATE` |
+| `Recherche` | Bonus A : la premiere date d'arrivee a partir de laquelle n nuits de suite sont libres |
 
 ## Cas limites reperes (au moins 5)
 
@@ -240,6 +243,52 @@ Le piege, et c'est pour ca que j'ecris `BEGIN IMMEDIATE` a la main au lieu d'uti
 `PDO::beginTransaction()` : PDO envoie un `BEGIN` tout court, qui est **differe**. Avec un `BEGIN`
 simple, SQLite ne prend le verrou qu'au premier `INSERT`, donc les deux transactions peuvent tres
 bien faire leur `SELECT` en meme temps et on retombe exactement sur la sequence du debut.
+
+**Question bonus. Le declencheur rend il `BEGIN IMMEDIATE` inutile ?**
+
+Non, les deux ne repondent pas a la meme question, et je garde les deux.
+
+Ce que le declencheur apporte vraiment, c'est une garantie sur **les donnees** : il est impossible
+que la base contienne deux reservations CONFIRMEE qui se chevauchent sur le meme bungalow, quoi
+qu'il arrive. Je l'ai verifie en tapant un INSERT a la main dans `sqlite3`, en dehors de toute
+application : il ressort `CHEVAUCHEMENT (19)`. Le controle PHP, lui, ne protege que ce qui passe par
+l'application. C'est exactement le titre du 6 : la defense en profondeur.
+
+Mais il ne remplace pas le verrou, pour quatre raisons.
+
+**1. Il ne ferme pas la fenetre entre la lecture et l'ecriture, il change juste le symptome.** Sans
+`BEGIN IMMEDIATE`, le `SELECT` du second client repond toujours "libre". Le client croit sa
+reservation faite, et c'est l'`INSERT` qui explose. La base reste juste, mais l'application recoit
+une exception la ou elle attendait un refus metier propre : l'utilisateur voit une erreur technique
+au lieu de "bungalow occupe sur cette periode". Avec le verrou, le conflit est vu **avant** de
+decider.
+
+**2. Une operation fait souvent plus d'une ecriture.** Ici l'enregistrement tient en un seul
+`INSERT`, donc le declencheur le couvre. Des qu'on ajoutera une deuxieme ecriture (une ligne de
+paiement, un journal, la modification d'un sejour existant), le declencheur ne protegera que la
+ligne qu'il surveille. Rendre l'ensemble atomique, ca reste le travail de la transaction.
+
+**3. Il ne sait que ce qui s'exprime en SQL sur la ligne inseree.** La capacite, le sejour minimal,
+le calcul des nuits et de l'acompte demandent de lire la base puis de raisonner en PHP. Ces
+decisions la ont besoin d'une lecture coherente, que seul le verrou garantit.
+
+**4. Mon declencheur a un trou que le verrou n'a pas.** Il est `BEFORE INSERT` : un `UPDATE` qui
+ferait repasser une reservation de `ANNULEE` a `CONFIRMEE`, ou qui deplacerait ses dates, passerait
+au travers. Il faudrait un second declencheur `BEFORE UPDATE`. Et il ne regarde pas non plus les
+fermetures. Un verrou, lui, n'a pas besoin qu'on enumere les operations a surveiller.
+
+Dans l'autre sens, `BEGIN IMMEDIATE` ne rend pas le declencheur inutile non plus : le verrou ne
+protege que le code qui prend le verrou.
+
+En resume :
+
+| | Question a laquelle il repond |
+|---|---|
+| Declencheur | "La base peut elle contenir deux sejours confirmes qui se chevauchent ?" Non, jamais, quelle que soit la facon d'ecrire dedans |
+| `BEGIN IMMEDIATE` | "Deux clients peuvent ils s'entendre repondre oui tous les deux ?" Non, parce que le second ne peut pas lire pendant que le premier decide |
+
+Le declencheur est la derniere ligne de defense, le verrou est la premiere. Supprimer la premiere
+parce que la derniere existe, ca revient a enlever les freins sous pretexte qu'il y a un airbag.
 
 ## Bogue le plus instructif
 
