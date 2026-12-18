@@ -41,6 +41,10 @@ Toutes les regles de gestion sont dans `src/`, espace de nom `Bungalows`.
 | 4 | R1 | Une date qui ressemble a une date mais qui n'existe pas, le 30 fevrier 2027 | Refus de date, et ce refus s'affiche tout seul : sans dates sures on ne peut calculer ni les nuits ni les prix | Le champ `<input type="date">` du navigateur refuse de l'envoyer, donc je l'ai teste en `curl` comme le sujet le conseille |
 | 5 | R4 / 2.4 | Une demande qui cumule plusieurs problemes a la fois (0 adulte **et** capacite depassee) | Les refus duree / adulte / capacite s'affichent ensemble, c'est ce que demande le 2.4. Par contre un refus de date coupe tout le reste | Vanille 0 ad. / 1 enf. : un seul refus (l'adulte), parce que 1 place passe dans 4. Teste aussi 0 ad. / 9 enf. : les deux refus sortent ensemble |
 | 6 | R1 / R4 | Un depart egal a l'arrivee (10 -> 10 fevrier) | Refus, le depart doit etre strictement apres. Et on ne controle **pas** la regle des 30 nuits dans ce cas, le nombre de nuits ne veut rien dire | Vanille 10 -> 10 fev : un seul refus affiche |
+| 7 | R5 | La haute saison de fin d'annee est a cheval sur deux annees (15 decembre -> 5 janvier) | On ne compare que le "MM-JJ", et on teste `>= '12-15' OU <= '01-05'`, pas un intervalle, sinon aucune date ne tombe dedans | Teste les 14 bornes une par une : 05/01 et 15/12 en haute, 06/01 et 14/12 en basse |
+| 8 | R9 vs R10 | Un client fidele qui part en haute saison (cas E) et un client fidele avec un long sejour (cas C) | Deux mecanismes differents : en haute saison la fidelite **n'existe pas**, ailleurs elle existe mais se fait battre par la plus forte | Cas E : remise "aucune". Cas C : "longue duree 10 %" alors que faly a droit a 8 % |
+| 9 | R11 | Un sejour de 14 nuits (cas F) | La taxe plafonne a 7 nuits, donc 7 x 2 x 2000 = 28 000, la meme chose que pour 7 nuits (cas B) | Cas B et cas F donnent tous les deux 28 000 Ar de taxe |
+| 10 | R12 | Un acompte qui tombe pile sur un millier (cas E : 30 % de 1 350 000 = 405 000) | L'arrondi au millier superieur ne doit pas rajouter 1 000 quand c'est deja pile. La formule `intdiv(x + d - 1, d)` gere ca toute seule | Cas E : 405 000 et pas 406 000 |
 
 ## Table de decision de l'annulation
 
@@ -87,6 +91,38 @@ et du 15. C'est exactement le remplissage que cherche Mme Voahangy. Si on refusa
 perdrait une nuit a chaque changement de client, donc un bungalow vide un jour sur deux en
 pleine saison. Et au passage, un controle ecrit avec `<=` dirait que le `seed.sql` fourni est
 lui meme en conflit, ce qui prouve bien que c'est faux.
+
+**3. Dans l'exemple C la remise de fidelite est ecartee, dans l'exemple E elle n'existe pas du tout. Quelle difference entre "non cumulable" (R10) et "non applicable" (R9) ?**
+
+Ce sont deux etages differents du calcul, et c'est pour ca que je les ai mis dans deux methodes
+separees de `Remise`.
+
+*Non applicable* (R9) c'est une condition d'existence. Des qu'une seule nuit du sejour est en haute
+saison, la remise de fidelite n'existe pas, point. `pourcentageFidelite()` renvoie 0 avant meme de
+regarder combien de sejours le client a fait. Dans le cas E (13 -> 18 juillet, les nuits du 15, 16
+et 17 sont en haute saison) Randria Faly a bien ses 5 sejours termines, mais ca ne sert a rien : il
+n'y a aucune remise de fidelite a mettre dans la balance.
+
+*Non cumulable* (R10) c'est une regle de choix entre deux remises qui existent toutes les deux. Dans
+le cas C (8 -> 15 fevrier, aucune nuit de haute saison) faly a droit a ses 8 % de fidelite, cette
+remise existe vraiment. Simplement le sejour fait 7 nuits, donc la longue duree donne 10 %, et comme
+on ne cumule pas, c'est 10 % qui gagne. Le resultat est le meme qu'un client inconnu (cas B), mais le
+chemin n'est pas le meme : le 8 % a bien ete calcule, il a juste perdu la comparaison.
+
+La difference se voit sur un cas que le sujet ne donne pas : un sejour de 7 nuits hors haute saison
+pour un client qui aurait 15 % de fidelite. En "non cumulable" c'est le 15 % qui gagnerait. Si la
+fidelite etait "non applicable", il resterait 10 %. Et quand les deux pourcentages sont egaux, R10
+tranche : c'est la longue duree qui passe, d'ou le `>=` dans `Remise::meilleure()`.
+
+**4. Dans l'exemple F la taxe est de 28 000 Ar pour 14 nuits. Pourquoi ?**
+
+Parce que R11 ne compte la taxe que sur les **7 premieres nuits** du sejour, les 7 suivantes sont
+gratuites de ce cote la. Le calcul c'est `min(14, 7) x 2 adultes x 2 000 = 7 x 2 x 2 000 = 28 000`.
+
+C'est d'ailleurs exactement la meme taxe que dans le cas B, qui ne fait que 7 nuits : a partir de 7
+nuits la taxe ne bouge plus. Deux autres choses a ne pas oublier sur cette taxe : les enfants en sont
+exoneres (cas H, 2 adultes + 2 enfants, taxe de 6 x 2 x 2 000 = 24 000 et pas 48 000), et elle n'est
+jamais remisee, elle ne rentre pas dans le net et elle se paie sur place.
 
 ## Bogue le plus instructif
 
